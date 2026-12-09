@@ -12,7 +12,7 @@ Keys:  user:<name>   account (salt + password hash)
        wl:<name>     the user's watchlist
        hist:<name>   {date: {symbol: [score, signal]}} - last 40 scan days, for "Score Chg"
        scan:<name>   the last scan's results, shown again when the page is reopened
-       fail:<name>   failed sign-ins (15-minute window)
+       fail:<name>:<ip>  failed sign-ins from one address (15-minute window)
 """
 
 import base64
@@ -198,9 +198,10 @@ def _sign(text):
     return hmac.new(_secret(), text.encode(), hashlib.sha256).hexdigest()
 
 
-def _make_session(name):
+def _make_session(name, pw_hash):
+    # a bit of the password hash goes in, so a password change signs out every other browser
     exp = int(time.time()) + SESSION_DAYS * 86400
-    body = base64.urlsafe_b64encode(f"{name}|{exp}".encode()).decode()
+    body = base64.urlsafe_b64encode(f"{name}|{exp}|{pw_hash[:8]}".encode()).decode()
     return f"{body}.{_sign(body)}"
 
 
@@ -209,8 +210,11 @@ def _read_session(value):
         body, sig = value.rsplit('.', 1)
         if not hmac.compare_digest(sig, _sign(body)):
             return None
-        name, exp = base64.urlsafe_b64decode(body.encode()).decode().split('|')
-        return name if int(exp) > time.time() else None
+        name, exp, tag = base64.urlsafe_b64decode(body.encode()).decode().split('|')
+        if int(exp) <= time.time():
+            return None
+        user = get_json(f"user:{name.lower()}")
+        return name if user and hmac.compare_digest(user['hash'][:8], tag) else None
     except Exception:
         return None
 
@@ -225,8 +229,8 @@ def current_user():
     return _read_session(value) if value else None
 
 
-def _with_cookie(resp, name):
-    resp.set_cookie(COOKIE, _make_session(name), max_age=SESSION_DAYS * 86400, httponly=True,
+def _with_cookie(resp, user):
+    resp.set_cookie(COOKIE, _make_session(user['name'], user['hash']), max_age=SESSION_DAYS * 86400, httponly=True,
                     secure=ON_VERCEL, samesite='Lax', path='/')
     return resp
 
@@ -292,16 +296,17 @@ def signup():
     if store.get(key) is not None:
         return error("That user name is taken - choose another.", 409)
     salt = secrets.token_bytes(16)
-    set_json(key, {'name': name, 'salt': salt.hex(), 'hash': _hash(password, salt),
-                   'created': datetime.now(IST).isoformat(timespec='seconds')})
-    return _with_cookie(jsonify({'name': name}), name)
+    user = {'name': name, 'salt': salt.hex(), 'hash': _hash(password, salt),
+            'created': datetime.now(IST).isoformat(timespec='seconds')}
+    set_json(key, user)
+    return _with_cookie(jsonify({'name': name}), user)
 
 
 @app.post('/api/login')
 def login():
     body = request.get_json(silent=True) or {}
     name, password = str(body.get('name', '')).strip(), str(body.get('password', ''))
-    fail_key = f"fail:{name.lower()}"
+    fail_key = f"fail:{name.lower()}:{_client_ip()}"   # per address: a stranger can't lock the real user out
     if int(store.get(fail_key) or 0) >= LOGIN_TRIES:
         return error("Too many wrong tries - wait 15 minutes and try again.", 429)
     user = get_json(f"user:{name.lower()}") if NAME_RE.match(name) else None
@@ -309,7 +314,7 @@ def login():
         store.incr(fail_key, 900)
         return error("Wrong user name or password.", 401)
     store.delete(fail_key)
-    return _with_cookie(jsonify({'name': user['name']}), user['name'])
+    return _with_cookie(jsonify({'name': user['name']}), user)
 
 
 @app.post('/api/logout')
@@ -339,7 +344,7 @@ def change_password():
     salt = secrets.token_bytes(16)
     user.update(salt=salt.hex(), hash=_hash(new, salt))
     set_json(key, user)
-    return jsonify({'ok': True})
+    return _with_cookie(jsonify({'ok': True}), user)   # this browser stays signed in; others are signed out
 
 
 # ============================================================

@@ -30,6 +30,7 @@ from app_paths import FROZEN, DATA_DIR
 BASE_DIR = DATA_DIR
 SCHEDULE_FILE = BASE_DIR / "schedule_config.json"
 WATCHLIST_FILE = BASE_DIR / "watchlist.json"
+WEB_WATCHLIST_FILE = BASE_DIR / "web_watchlist.json"   # {"url", "token", "user"}: report the web app's watchlist
 STATE_FILE = BASE_DIR / "auto_report_state.json"
 LOCK_FILE = BASE_DIR / "auto_report.lock"
 HOLIDAY_FILE = BASE_DIR / "nse_holidays.json"
@@ -64,6 +65,25 @@ def load_watchlist() -> list:
         return data if isinstance(data, list) else []
     except Exception:
         return []
+
+
+def load_web_watchlist():
+    """The web app user's watchlist from its Upstash database, or None if not set up or unreachable."""
+    try:
+        cfg = json.loads(WEB_WATCHLIST_FILE.read_text())
+    except Exception:
+        return None
+    try:
+        import urllib.request
+        req = urllib.request.Request(f"{cfg['url'].rstrip('/')}/get/wl:{cfg['user'].lower()}",
+                                     headers={'Authorization': f"Bearer {cfg['token']}"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            raw = json.load(r).get('result')
+        data = json.loads(raw) if raw else []
+        return [str(x) for x in data] if isinstance(data, list) else None
+    except Exception as e:
+        logger.warning(f"Web watchlist load error: {e}")
+        return None
 
 
 def last_sent_date():
@@ -219,7 +239,8 @@ def run_scheduled_report(force: bool = False, watchlist: list = None, report_typ
         if not generator.email_config.is_configured:
             return False, "Email is not configured (Settings > Email Report Configuration)"
 
-        watchlist = load_watchlist() if watchlist is None else watchlist
+        web = load_web_watchlist()   # the web app's list wins when set up; else the desktop app's
+        watchlist = web if web else (load_watchlist() if watchlist is None else watchlist)
         report = generator.generate_report(watchlist={'NSE': watchlist} if (include_india and watchlist) else None,
                                            include_us=include_us, include_india=include_india)
         pdf_path = generator.generate_pdf_report(report)

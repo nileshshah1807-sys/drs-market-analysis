@@ -16,7 +16,7 @@ if errorlevel 1 (
     echo ============================================================
     echo ERROR: Application failed to start!
     echo.
-    echo Try running: python install_dependencies.bat
+    echo Try double-clicking: install_dependencies.bat
     echo Then try again.
     echo ============================================================
     pause

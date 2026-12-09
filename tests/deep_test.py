@@ -451,6 +451,12 @@ def s_auto_report():
         os.remove(scheduled_report.STATE_FILE)
     ok3, msg3 = scheduled_report.run_scheduled_report(max_late_hours=3)
     check('late Windows-task run skipped', not ok3 and ('outside the window' in msg3 or 'Skipped' in msg3), msg3)
+    # web watchlist: no file or an unreachable database falls back to the desktop list (None)
+    check('web watchlist off without its file', scheduled_report.load_web_watchlist() is None)
+    with open(scheduled_report.WEB_WATCHLIST_FILE, 'w') as f:
+        json.dump({'url': 'http://127.0.0.1:9', 'token': 'x', 'user': 'nobody'}, f)
+    check('web watchlist unreachable -> None', scheduled_report.load_web_watchlist() is None)
+    os.remove(scheduled_report.WEB_WATCHLIST_FILE)
 
 
 def s_misc():

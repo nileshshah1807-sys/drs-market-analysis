@@ -7,6 +7,7 @@ email_config.json
 
 # Your personal data - changes every time you use the app
 watchlist.json
+web_watchlist.json
 my_watchlist.json
 my_watchlist*.json
 watchlist_groups.json

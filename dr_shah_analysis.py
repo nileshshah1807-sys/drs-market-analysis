@@ -415,8 +415,7 @@ def save_weights(weights, meta=None):
     """Use these weights for scoring from now on and remember them (weights_config.json).
     `meta` records where they came from (default / manual / backtest) for the monthly re-check."""
     Scorer.WEIGHTS.update(weights)
-    with open(WEIGHTS_FILE, 'w') as f:
-        json.dump(weights, f, indent=2)
+    write_json(WEIGHTS_FILE, weights, indent=2)
     settings = load_app_settings()
     settings['weights_meta'] = meta or {'source': 'manual', 'applied': datetime.now().strftime('%Y-%m-%d')}
     save_app_settings(settings)
@@ -2697,8 +2696,7 @@ class App:
         }
 
         try:
-            with open(SCHEDULE_FILE, 'w') as f:
-                json.dump(config, f, indent=2)
+            write_json(SCHEDULE_FILE, config, indent=2)
         except Exception as e:
             messagebox.showerror("Error", f"Failed to save: {e}")
             return
@@ -2734,9 +2732,8 @@ class App:
         self.auto_report_var.set(True)
         hour, minute = int(self.report_hour_var.get()), int(self.report_min_var.get())
         try:
-            with open(SCHEDULE_FILE, 'w') as f:
-                json.dump({'enabled': True, 'hour': hour, 'minute': minute,
-                           'report_type': self.report_type_var.get()}, f, indent=2)
+            write_json(SCHEDULE_FILE, {'enabled': True, 'hour': hour, 'minute': minute,
+                                       'report_type': self.report_type_var.get()}, indent=2)
         except Exception as e:
             messagebox.showerror("Error", f"Failed to save schedule: {e}")
             return
@@ -2860,8 +2857,7 @@ class App:
         settings = self._load_app_settings()
         settings.update(values)
         try:
-            with open(APP_SETTINGS_FILE, 'w') as f:
-                json.dump(settings, f, indent=2)
+            save_app_settings(settings)
         except Exception as e:
             logger.error(f"Could not save settings: {e}")
 
@@ -3118,8 +3114,7 @@ class App:
         settings = self._load_app_settings()
         settings['min_liquidity_cr'] = value
         try:
-            with open(APP_SETTINGS_FILE, 'w') as f:
-                json.dump(settings, f, indent=2)
+            save_app_settings(settings)
         except Exception as e:
             messagebox.showerror("Error", f"Failed to save: {e}")
             return

@@ -227,9 +227,7 @@ Required files (must be in same folder):
 
 Helper files:
 - run_app.bat              (Launcher - installs missing packages first)
-- run.bat                  (Launcher - starts the app directly)
-- install_dependencies.bat (Install all packages)
-- setup.bat                (Setup check)
+- install_dependencies.bat (Install all packages from requirements.txt)
 
 Your data (created as you use the app, not tracked by git):
 - watchlist.json, watchlist_groups.json, my_watchlist.json
@@ -238,9 +236,6 @@ Your data (created as you use the app, not tracked by git):
 - data_cache\              (Downloaded prices - safe to delete)
 - reports\                 (Generated PDF reports)
 - dr_shah_analysis.log     (App log)
-
-old_versions\              (Earlier scanner versions and one-off repair
-                            scripts - not needed to run the app)
 
 
 QUICK COMMANDS:

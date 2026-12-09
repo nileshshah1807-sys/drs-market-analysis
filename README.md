@@ -2,7 +2,7 @@
 
 Desktop app for technical analysis of Indian stocks (NSE/BSE). It scans your watchlist, scores each stock 0-100 from ten indicators, gives Buy/Hold/Sell signals with stop-loss and targets, tracks corporate actions, and emails a daily report.
 
-The app is **`dr_shah_analysis.py`**. Older versions are in `old_versions/` and aren't needed.
+The app is **`dr_shah_analysis.py`**.
 
 ## Quick Start (Windows)
 
@@ -140,7 +140,7 @@ scoring code. It is published by pushing to GitHub (Vercel deploys every push): 
 | `scheduled_report.py` | Scheduled email (Windows Task Scheduler) |
 | `corporate_actions_engine.py`, `corporate_actions.py` | Corporate actions (live + fallback) |
 | `pattern_recognition.py` | Chart and candlestick patterns |
-| `run_app.bat`, `run.bat`, `install_dependencies.bat`, `setup.bat` | Launchers and installers |
+| `run_app.bat`, `install_dependencies.bat` | Launcher and installer |
 
 Your own data (watchlist, settings, reports, cache, log) stays on your PC and is not tracked by git.
 

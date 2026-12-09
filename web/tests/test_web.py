@@ -57,13 +57,16 @@ check('sign up', r.status_code == 200 and 'drs_session=' in cookie and 'HttpOnly
 check('signed in after sign up', c.get('/api/me').get_json() == {'name': 'alice'})
 check('user name taken', client().post('/api/signup', json={'name': 'ALICE', 'password': 'secret-pass-2', 'invite': 'dev'}).status_code == 409)
 t = client()
-t.set_cookie('drs_session', index._make_session('alice')[:-3] + 'abc')
+t.set_cookie('drs_session', index._make_session('alice', index.get_json('user:alice')['hash'])[:-3] + 'abc')
 check('forged session refused', t.get('/api/me').status_code == 401)
 hacker = client()
 codes = [hacker.post('/api/login', json={'name': 'alice', 'password': f'guess-{i}'}).status_code for i in range(index.LOGIN_TRIES + 1)]
 check('wrong passwords locked out after 8 tries', codes[:index.LOGIN_TRIES] == [401] * index.LOGIN_TRIES and codes[-1] == 429, str(codes))
 check('even the right password waits out the lock', hacker.post('/api/login', json={'name': 'alice', 'password': 'secret-pass-1'}).status_code == 429)
-index.store.delete('fail:alice')
+check('the lock is only for that address', client().post('/api/login', json={'name': 'alice', 'password': 'secret-pass-1'},
+      headers={'X-Forwarded-For': '203.0.113.9'}).status_code == 200)
+for k in [k for k in getattr(index.store, 'data', {}) if k.startswith('fail:alice')]:
+    index.store.delete(k)
 b = client()
 check('sign in', b.post('/api/login', json={'name': 'Alice', 'password': 'secret-pass-1'}).status_code == 200 and b.get('/api/me').status_code == 200)
 
@@ -136,9 +139,13 @@ check('live search (Yahoo) for companies not in the list', isinstance(found, lis
       and (not found or any('tata' in e[0].lower() for e in found)), str(found[:2]))
 
 # ---- 7. password, sign out ----
+other = client()
+other.post('/api/login', json={'name': 'alice', 'password': 'secret-pass-1'})
 check('password change needs the current one', c.post('/api/password', json={'old': 'nope', 'new': 'new-password-1'}).status_code == 403)
 check('password changed', c.post('/api/password', json={'old': 'secret-pass-1', 'new': 'new-password-1'}).status_code == 200
       and client().post('/api/login', json={'name': 'alice', 'password': 'new-password-1'}).status_code == 200)
+check('this browser stays signed in after the change', c.get('/api/me').status_code == 200)
+check('other browsers are signed out by the change', other.get('/api/me').status_code == 401)
 r = c.post('/api/logout', json={})
 check('sign out', r.status_code == 200 and c.get('/api/me').status_code == 401)
 

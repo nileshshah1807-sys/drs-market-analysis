@@ -344,8 +344,10 @@ class EmailConfig:
                 import base64
                 # Fallback only (keyring unavailable): base64 is obfuscation, NOT encryption
                 data['sender_password_encoded'] = base64.b64encode(self.sender_password.encode('utf-8')).decode('utf-8')
-            with open(self.config_file, 'w') as f:
+            tmp = f"{self.config_file}.tmp"     # complete or not at all: a cut-short file loses the email setup
+            with open(tmp, 'w') as f:
                 json.dump(data, f, indent=2)
+            os.replace(tmp, self.config_file)
             self._loaded_email = self.sender_email
             print(f"[EmailConfig] Config saved (password in "
                   f"{'Windows Credential Manager' if stored_securely else 'email_config.json'})")
