@@ -1107,7 +1107,10 @@ class DailyReportGenerator:
             return "<p>No report data.</p>"
         
         summary = report.get('summary', {})
-        
+        from xml.sax.saxutils import escape
+        note = (f'<p style="background:#fef3c7;color:#92400e;padding:10px 15px;margin:0">{escape(report["note"])}</p>'
+                if report.get('note') else '')
+
         html = f"""
         <html>
         <head><style>
@@ -1133,6 +1136,7 @@ class DailyReportGenerator:
                     <h1>DR. NILESH SHAH'S MARKET ANALYSIS</h1>
                     <p>Daily Report | {report.get('generated_at', '')}</p>
                 </div>
+                {note}
                 <div class="stats">
                     <div class="stat"><div class="num">{summary.get('total_stocks', 0)}</div><div>Analyzed</div></div>
                     <div class="stat"><div class="num" style="color:#10b981">{summary.get('strong_buy', 0) + summary.get('buy', 0)}</div><div>Buy</div></div>

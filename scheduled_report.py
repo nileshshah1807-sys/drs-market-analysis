@@ -86,6 +86,18 @@ def load_web_watchlist():
         return None
 
 
+WEB_LIST_NOTE = "Your web watchlist couldn't be loaded (or is empty), so the app's own watchlist was used."
+
+
+def report_watchlist(fallback: list):
+    """(symbols, note) for a report: the web app's list when set up, else `fallback`.
+    note says so when the web list is set up but couldn't be used - never a silent switch."""
+    web = load_web_watchlist()
+    if web:
+        return web, None
+    return fallback, (WEB_LIST_NOTE if WEB_WATCHLIST_FILE.exists() else None)
+
+
 def last_sent_date():
     try:
         return date.fromisoformat(json.loads(STATE_FILE.read_text()).get('last_sent', ''))
@@ -239,10 +251,12 @@ def run_scheduled_report(force: bool = False, watchlist: list = None, report_typ
         if not generator.email_config.is_configured:
             return False, "Email is not configured (Settings > Email Report Configuration)"
 
-        web = load_web_watchlist()   # the web app's list wins when set up; else the desktop app's
-        watchlist = web if web else (load_watchlist() if watchlist is None else watchlist)
+        watchlist, note = report_watchlist(load_watchlist() if watchlist is None else watchlist)
         report = generator.generate_report(watchlist={'NSE': watchlist} if (include_india and watchlist) else None,
                                            include_us=include_us, include_india=include_india)
+        if note and include_india:
+            report['note'] = note
+            logger.warning(note)
         pdf_path = generator.generate_pdf_report(report)
         if generator.send_email_report(report, pdf_path):
             _mark_sent(today, report_type)

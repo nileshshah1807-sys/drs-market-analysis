@@ -453,9 +453,15 @@ def s_auto_report():
     check('late Windows-task run skipped', not ok3 and ('outside the window' in msg3 or 'Skipped' in msg3), msg3)
     # web watchlist: no file or an unreachable database falls back to the desktop list (None)
     check('web watchlist off without its file', scheduled_report.load_web_watchlist() is None)
+    check('no web list set up -> app list, no note', scheduled_report.report_watchlist(['TCS']) == (['TCS'], None))
     with open(scheduled_report.WEB_WATCHLIST_FILE, 'w') as f:
         json.dump({'url': 'http://127.0.0.1:9', 'token': 'x', 'user': 'nobody'}, f)
     check('web watchlist unreachable -> None', scheduled_report.load_web_watchlist() is None)
+    wl, note = scheduled_report.report_watchlist(['TCS'])
+    check('web list unreachable -> app list with a note', wl == ['TCS'] and note == scheduled_report.WEB_LIST_NOTE, note)
+    from daily_report import DailyReportGenerator
+    body = DailyReportGenerator().generate_email_body({'summary': {}, 'note': note})
+    check('the note is shown in the email', 'app\'s own watchlist was used' in body)
     os.remove(scheduled_report.WEB_WATCHLIST_FILE)
 
 

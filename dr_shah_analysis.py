@@ -4608,8 +4608,9 @@ class App:
         # Analysing ~130 stocks takes minutes - run in the background so the window doesn't freeze
         def work():
             try:
+                wl, note = scheduled_report.report_watchlist(watchlist) if SCHEDULER_OK else (watchlist, None)
                 generator = DailyReportGenerator()
-                report = generator.generate_report(watchlist={'NSE': watchlist}, include_us=include_us, include_india=True)
+                report = generator.generate_report(watchlist={'NSE': wl}, include_us=include_us, include_india=True)
                 pdf_path = generator.generate_pdf_report(report)
 
                 summary = report.get('summary', {})
@@ -4621,7 +4622,7 @@ class App:
                        f"Hold: {summary.get('hold', 0)}\n"
                        f"Sell: {summary.get('sell', 0) + summary.get('strong_sell', 0)}\n"
                        f"Avg Score: {summary.get('avg_score', 0)}\n"
-                       f"PDF: {pdf_path}")
+                       f"PDF: {pdf_path}" + (f"\n\n{note}" if note else ""))
 
                 self.root.after(0, lambda: messagebox.showinfo("Report Generated", msg))
                 self.root.after(0, lambda: self.status_lbl.configure(text="Daily report generated!"))
@@ -4671,8 +4672,8 @@ class App:
                 f"Choose report type:\n\n"
                 f"YES = Watchlist Scan Report ({len(self.watchlist)} stocks)\n"
                 f"  → Analyzes your watchlist stocks and sends results\n\n"
-                f"NO = Full Market Report\n"
-                f"  → Analyzes Nifty 50, Sensex 30, US markets\n\n"
+                f"NO = Daily Report\n"
+                f"  → The same report as the scheduled one\n\n"
                 f"CANCEL = Cancel")
             
             if choice is None:  # Cancel
@@ -4994,11 +4995,14 @@ class App:
     
     def _send_full_market_email(self, email_config):
         """Send full market report via email."""
-        if not messagebox.askyesno("Send Full Market Report", 
-            f"Send full market report?\n\n"
+        report_type = self._load_schedule_config()['report_type']   # same report as the scheduled one
+        include_india, include_us = report_type != 'US Only', report_type != 'Indian Only'
+        if not messagebox.askyesno("Send Daily Report",
+            f"Send the daily report now?\n\n"
             f"From: {email_config.sender_email}\n"
             f"To: {', '.join(email_config.receiver_emails)}\n\n"
-            f"This will analyze Nifty 50, Sensex 30, and US markets.\n"
+            f"Same as the scheduled report: {report_type}"
+            f"{', with your watchlist' if include_india else ''}.\n"
             f"May take a few minutes..."):
             return
         
@@ -5011,8 +5015,13 @@ class App:
                 generator = DailyReportGenerator()
                 
                 self.root.after(0, lambda: self.status_lbl.configure(text="Analyzing markets..."))
-                report = generator.generate_report(include_us=True, include_india=True)
-                
+                wl, note = (scheduled_report.report_watchlist(list(self.watchlist)) if SCHEDULER_OK
+                            else (list(self.watchlist), None))
+                report = generator.generate_report(watchlist={'NSE': wl} if (include_india and wl) else None,
+                                                   include_us=include_us, include_india=include_india)
+                if note and include_india:
+                    report['note'] = note
+
                 self.root.after(0, lambda: self.status_lbl.configure(text="Generating PDF..."))
                 pdf_path = generator.generate_pdf_report(report)
                 
