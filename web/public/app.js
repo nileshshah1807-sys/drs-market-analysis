@@ -1047,7 +1047,7 @@ async function buildScanPdf() {
     },
   });
 
-  if (rows.some((r) => r.hourly)) pdfPara(doc, '* New listing (under a month of history): analysed on 1-hour candles, so its stop-loss and targets sit closer to the price.', { size: 8, color: PDF.fg3 });
+  if (rows.some((r) => r.hourly)) pdfPara(doc, '* New listing (under 3 months of history): analysed on 1-hour candles, so its stop-loss and targets sit closer to the price.', { size: 8, color: PDF.fg3 });
   const changes = rows.filter((r) => r.prev_rec && r.prev_rec !== r.rec);
   if (changes.length) {
     pdfPara(doc, `Signal changes since the previous scan (${changes.length})`, { size: 10, bold: true, color: PDF.fg, gap: 3 });

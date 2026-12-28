@@ -96,7 +96,7 @@ stocks' scores about a week earlier, from the score history (direction): **LEADI
 
 ### New listings
 
-A stock listed less than a month ago has too few daily candles for the indicators, so it is scanned on
+A stock listed less than 3 months ago has too few daily candles for the indicators, so it is scanned on
 **1-hour candles** instead (the "Candle" column shows `1 Hour`; reports mark it with a `*`). Every indicator,
 the patterns, and the ATR behind the stop-loss and targets then use hourly candles, so those levels sit closer
 to the price. The day's change, 52-week range and traded value per day are still per day, and "vs Nifty" is N/A

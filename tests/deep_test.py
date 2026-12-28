@@ -757,7 +757,11 @@ def s_new_listing():
              # an old stock whose daily download came back nearly empty: Yahoo still has 40 days of candles
              old + '.NS': (_fake_listing(40, 9)[0], _fake_listing(3, 9)[1]),
              # listed ~6 weeks ago, Yahoo's daily history has only today (seen for VNL)
-             'ZZYOUNG.NS': (_fake_listing(28, 10)[0], _fake_listing(1, 10)[1])}
+             'ZZYOUNG.NS': (_fake_listing(28, 10)[0], _fake_listing(1, 10)[1]),
+             # listed ~2.5 months ago: 15-minute candles only reach Yahoo's 60-day edge, daily goes further
+             'ZZTWOMO.NS': (_fake_listing(42, 11)[0], _fake_listing(55, 11)[1]),
+             # listed ~4 months ago: old enough for daily candles
+             'ZZFOURMO.NS': (_fake_listing(42, 12)[0], _fake_listing(85, 12)[1])}
     real = market_data._download
 
     def fake(tickers, tz=None, **kw):
@@ -780,10 +784,14 @@ def s_new_listing():
               f"{len(df)} candles at {hours}")
         check('old stock with a failed daily download is not treated as a new listing',
               old not in market_data.load_scan_history([old]))
-        young = market_data.load_scan_history(['ZZYOUNG']).get('ZZYOUNG')
-        check('stock listed 6 weeks ago with missing daily data: days built from 15-minute candles',
-              young is not None and not market_data.is_hourly(young) and len(young) == 28,
-              'missing' if young is None else f"{len(young)} days")
+        ages = market_data.load_scan_history(['ZZYOUNG', 'ZZTWOMO', 'ZZFOURMO'])
+        young, two, four = (ages.get(s) for s in ('ZZYOUNG', 'ZZTWOMO', 'ZZFOURMO'))
+        check('stock listed 6 weeks ago with missing daily data: 1-hour candles',
+              market_data.is_hourly(young) and len(young) == 28 * 7, 'missing' if young is None else f"{len(young)} candles")
+        check('stock listed 2.5 months ago: 1-hour candles', market_data.is_hourly(two) and len(two) == 42 * 7,
+              'missing' if two is None else f"{len(two)} candles")
+        check('stock listed 4 months ago: daily candles', four is not None and not market_data.is_hourly(four) and len(four) == 85,
+              'missing' if four is None else f"{len(four)} rows")
 
         app.watchlist = [new, two_days, old, normal]
         app.last_toast = None

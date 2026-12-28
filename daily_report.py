@@ -547,7 +547,7 @@ class StockAnalyzer:
     
     def analyze_batch(self, symbols, exchange='NSE', max_stocks=50):
         """Analyze multiple stocks (one batch download via market_data when available).
-        Stocks listed within the last month are analysed on 1-hour candles."""
+        Stocks listed within the last 3 months are analysed on 1-hour candles."""
         symbols = list(symbols)[:max_stocks]
         if MARKET_DATA_OK:
             days = {}

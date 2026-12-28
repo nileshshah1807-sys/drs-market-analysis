@@ -295,7 +295,7 @@ class Analyzer:
 
     def fetch_many(self, symbols, period="2y", progress=None):
         """Fetch many symbols at once (one batch download + disk cache). Returns {symbol: df}.
-        Stocks listed within the last month come back with 1-hour candles instead of daily
+        Stocks listed within the last 3 months come back with 1-hour candles instead of daily
         ones; their daily candles are kept in self.listing_days (see analyze)."""
         if not MARKET_DATA_OK:
             out = {}
@@ -3289,7 +3289,7 @@ class App:
                 ("Re-check Weights", "Backtest tab: compares your weights with the defaults (automatic monthly)"),
             ]),
             ("NEW LISTINGS", [
-                ("Candle: 1 Hour", "Stock listed less than a month ago - every indicator uses 1-hour candles"),
+                ("Candle: 1 Hour", "Stock listed less than 3 months ago - every indicator uses 1-hour candles"),
                 ("Candle: Daily", "All other stocks - indicators use daily candles"),
                 ("From day 3", "A new listing gets a score once it has 20 hourly candles (3 trading days)"),
                 ("Targets", "From hourly price swings, so stop-loss and targets sit closer to the price"),

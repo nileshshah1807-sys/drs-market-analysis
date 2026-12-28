@@ -8,7 +8,7 @@ Fast price history for many stocks at once:
 - NSE symbols automatically fall back to BSE (.BO) for BSE-only listings
 - Keeps a disk cache (data_cache/) so re-scans only download the last few days
 - Detects dividend/split re-adjustments and refetches full history when needed
-- Stocks listed within the last month come with 1-hour candles (load_scan_history)
+- Stocks listed within the last 3 months come with 1-hour candles (load_scan_history)
 
 Usage:
     from market_data import load_history
@@ -304,15 +304,16 @@ def load_history(symbols, years: int = 5, exchange: str = 'NSE', progress=None,
 # ------------------------------------------------------------
 # New listings: 1-hour candles
 # ------------------------------------------------------------
-# A stock listed within the last month has too few daily candles for the indicators (a
-# 20-day average needs 20 days), so it is analysed on 1-hour candles instead: NSE and BSE
-# have 7 a day, which is enough from the third trading day.
+# A stock listed within the last 3 months has few daily candles for the indicators (a
+# 50-day average needs 50 days), so it is analysed on 1-hour candles instead: NSE and BSE
+# have 7 a day, which is enough from the third trading day. Yahoo keeps 15-minute candles
+# for 60 days, so a 2-3 month old listing is analysed on its last 60 days.
 
-NEW_LISTING_MONTHS = 1               # less daily history than this => 1-hour candles
+NEW_LISTING_MONTHS = 3               # less daily history than this => 1-hour candles
 HOURLY_EXCHANGES = ('NSE', 'BSE')    # both open at 09:15, so the hours run 09:15-10:15, 10:15-11:15, ...
 HOURLY_TZ = 'Asia/Kolkata'
 # Footnote for reports, where stocks analysed on 1-hour candles get a * after the symbol
-HOURLY_NOTE = ("* New listing (under a month old): analysed on 1-hour candles instead of daily ones, "
+HOURLY_NOTE = ("* New listing (under 3 months old): analysed on 1-hour candles instead of daily ones, "
                "so its stop-loss and targets are closer to the price.")
 _CANDLE = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}
 
@@ -346,7 +347,7 @@ def _hourly(df15) -> pd.DataFrame:
 
 
 def load_scan_history(symbols, years: int = 5, exchange: str = 'NSE', progress=None, days=None) -> dict:
-    """load_history(), with new listings added: a stock with less than a month of daily
+    """load_history(), with new listings added: a stock with less than 3 months of daily
     history comes back with 1-hour candles instead of daily ones (is_hourly() tells which).
     `days` (a dict), if given, is filled with those stocks' daily candles: {symbol: DataFrame}.
 
@@ -366,23 +367,23 @@ def load_scan_history(symbols, years: int = 5, exchange: str = 'NSE', progress=N
         if progress:
             progress(f"Downloading 1-hour candles for {len(todo)} new listing(s)...")
         with _lock:
-            # Yahoo keeps 15-minute candles for 60 days - more than a new listing has
-            frames = _download([s + suffix for s in todo], tz=HOURLY_TZ, period='60d', interval='15m')
+            # Yahoo keeps 15-minute candles for 60 days. Ask by date: with period='60d' yfinance starts
+            # at the listing day, and Yahoo refuses a stock listed 60-90 days ago outright (VNL).
+            start = (pd.Timestamp(datetime.now()) - pd.Timedelta(days=59)).strftime('%Y-%m-%d')
+            frames = _download([s + suffix for s in todo], tz=HOURLY_TZ, start=start, interval='15m')
         still = []
         for s in todo:
             df = _hourly(frames.get(s + suffix))
             if df.empty:
                 still.append(s)       # nothing under this suffix - try the other exchange
-            elif df.index[0] > cutoff:
+            # New if the 15-minute candles start inside Yahoo's 60-day window (they hold the whole
+            # life, even when the daily history is missing days, as seen for VNL), or if they reach
+            # the window's edge but the daily history goes back further (listed 2-3 months ago).
+            # An old stock whose daily download failed reaches the edge with a short daily history.
+            elif df.index[0] > young or daily[s].index[0] <= df.index[0] + pd.Timedelta(days=5):
                 result[s] = df
                 if days is not None:
                     days[s] = daily_bars(df, daily[s])
-            elif s not in result and df.index[0] > young:
-                # listed 1-2 months ago, but Yahoo's daily history is missing days (seen for VNL):
-                # its 15-minute candles start inside their 60-day window, so they hold its whole life
-                built = daily_bars(df, daily[s])
-                if len(built) >= MIN_ROWS:
-                    result[s] = built
             # else not a new listing: leave it as it was
         todo = still
     return result
