@@ -3255,8 +3255,8 @@ class App:
                 ("Bollinger", "Volatility bands"), ("ADX", "Trend strength")
             ]),
             ("SCORING", [
-                ("75-100", "STRONG BUY"), ("60-74", "BUY"), ("45-59", "HOLD"),
-                ("30-44", "SELL"), ("0-29", "STRONG SELL")
+                ("80-100", "STRONG BUY"), ("60-79", "BUY"), ("40-59", "HOLD"),
+                ("20-39", "SELL"), ("0-19", "STRONG SELL")
             ]),
             ("STOP-LOSS & TARGETS", [
                 ("Stop-loss", "Just beyond the nearest support (the nearest resistance, for a SELL)"),
@@ -4400,7 +4400,7 @@ class App:
         fig = Figure(figsize=(9, 2.6), dpi=100, facecolor=T['card'], layout='constrained')
         ax = fig.add_subplot(111)
         self._style_axes(ax)
-        for level, col in ((75, T['sb']), (60, T['buy']), (45, T['hold']), (30, T['sell'])):
+        for level, col in ((80, T['sb']), (60, T['buy']), (40, T['hold']), (20, T['sell'])):
             ax.axhline(level, color=col, linewidth=0.9, linestyle='--', alpha=1.0)
         ax.plot(dates, scores, color=T['series0'], linewidth=2, marker='o', markersize=4)
         ax.set_ylim(0, 100)
@@ -4412,7 +4412,7 @@ class App:
         first, last = hist[0], hist[-1]
         tk.Label(box, text=f"{len(hist)} scan days | first {first['date']}: {safe_float(first['score']):.1f} ({first['rec']})  ->  "
                            f"latest {last['date']}: {safe_float(last['score']):.1f} ({last['rec']})   "
-                           f"(dashed lines: 75 Strong Buy, 60 Buy, 45 Hold, 30 Sell)",
+                           f"(dashed lines: 80 Strong Buy, 60 Buy, 40 Hold, 20 Sell)",
                  bg=T['card'], fg=T['fg3'], font=(ui.FONT, 9)).pack(pady=(0, 10))
 
     def _style_axes(self, ax):

@@ -228,7 +228,7 @@ async def run():
         shown = await p.js("[...document.querySelectorAll('#results-box tr[data-sym]')].map(r => r.dataset.sym)")
         uri = await p.js("(async () => (await buildScanPdf()).output('datauristring'))()")
         _, text, _ = pdf_text(uri, 'scan_report_hold_only.pdf')
-        body = text.split('Scan results', 1)[-1].split('Score: 75-100', 1)[0]
+        body = text.split('Scan results', 1)[-1].split('Score: 80-100', 1)[0]
         hidden = [x for x in ('RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ITC', 'SBIN', 'LT') if x not in shown]
         check('PDF report follows the table filters', bool(shown) and all(x in body for x in shown) and not any(f"\n{x} " in body for x in hidden)
               and 'Showing only: signal HOLD' in text, f"shown {shown}")

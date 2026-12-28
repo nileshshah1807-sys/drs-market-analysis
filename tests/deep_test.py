@@ -602,6 +602,13 @@ def s_improvements():
     import pandas as pd
     import requests
     import scoring
+    import backtest
+
+    # ---- 0. score -> signal cut-offs (the user's: 80 / 60 / 40 / 20), same in the scan and the backtest ----
+    cuts = {100: 'STRONG BUY', 80: 'STRONG BUY', 79.9: 'BUY', 60: 'BUY', 59.9: 'HOLD', 40: 'HOLD',
+            39.9: 'SELL', 20: 'SELL', 19.9: 'STRONG SELL', 0: 'STRONG SELL'}
+    got = {s: scoring.rec_from_total(s) for s in cuts}
+    check('signal cut-offs 80/60/40/20', got == cuts and backtest.rec_from_total is scoring.rec_from_total, str(got))
 
     # ---- 1. stop-loss and targets sit on support / resistance ----
     levels = {'support': [(99.5, 1), (96.0, 3), (90.0, 2)], 'resistance': [(100.6, 1), (104.0, 2), (109.0, 1), (115.0, 4)]}

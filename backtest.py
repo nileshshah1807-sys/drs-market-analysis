@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import ta
 
-from scoring import supertrend, rs_rating_series
+from scoring import supertrend, rs_rating_series, rec_from_total
 
 WARMUP = 200                # rows needed before the first score (so the 200-day SMA exists, as in live scans)
 HORIZONS = (5, 10, 20)       # forward return horizons, in trading days
@@ -36,12 +36,6 @@ COMPONENT_NAMES = {
     'st': 'SuperTrend', 'vwap': 'VWAP',
 }
 REC_ORDER = ['STRONG BUY', 'BUY', 'HOLD', 'SELL', 'STRONG SELL']
-
-
-def rec_from_total(total: float) -> str:
-    """Same thresholds as Scorer.score()."""
-    return ('STRONG BUY' if total >= 75 else 'BUY' if total >= 60 else 'HOLD' if total >= 45
-            else 'SELL' if total >= 30 else 'STRONG SELL')
 
 
 # ------------------------------------------------------------

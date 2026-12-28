@@ -761,7 +761,7 @@ async function loadSpark(symbol) {
   const w = box.clientWidth || 400, h = 150, l = 30, r = 10, top = 10, bot = 24;
   const x = (i) => l + (i / (pts.length - 1)) * (w - l - r);
   const y = (v) => top + (1 - v / 100) * (h - top - bot);
-  const ref = [[75, '--sb'], [60, '--buy'], [45, '--hold'], [30, '--sell']]
+  const ref = [[80, '--sb'], [60, '--buy'], [40, '--hold'], [20, '--sell']]
     .map(([v, c]) => `<line x1="${l}" x2="${w - r}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(${c})" stroke-dasharray="4 4" stroke-width="1"></line><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" style="fill:var(--fg3)">${v}</text>`).join('');
   const line = pts.map((p, i) => `${x(i)},${y(p.score)}`).join(' ');
   box.innerHTML = `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Score history">${ref}
@@ -769,7 +769,7 @@ async function loadSpark(symbol) {
     ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.score)}" r="3.5" style="fill:var(--series0)"><title>${esc(p.date)}: ${p.score} (${esc(p.rec)})</title></circle>`).join('')}
     <text x="${l}" y="${h - 6}" font-size="10" style="fill:var(--fg3)">${esc(pts[0].date)}</text>
     <text x="${w - r}" y="${h - 6}" font-size="10" text-anchor="end" style="fill:var(--fg3)">${esc(pts[pts.length - 1].date)}</text></svg>
-    <p class="small-note">${pts.length} scan days. Dashed lines: 75 strong buy, 60 buy, 45 hold, 30 sell.</p>`;
+    <p class="small-note">${pts.length} scan days. Dashed lines: 80 strong buy, 60 buy, 40 hold, 20 sell.</p>`;
 }
 
 // ============================================================ charts (Plotly, loaded only when needed)
@@ -1057,7 +1057,7 @@ async function buildScanPdf() {
     pdfPara(doc, 'Not scored: ' + [state.failed.length ? `${state.failed.join(', ')} (no price data)` : '', state.tooNew.length ? `${state.tooNew.join(', ')} (listed under 3 trading days ago)` : '']
       .filter(Boolean).join(';  '), { size: 8.5, color: PDF.fg3 });
   }
-  pdfPara(doc, 'Score: 75-100 strong buy, 60-74 buy, 45-59 hold, 30-44 sell, 0-29 strong sell. The stop-loss sits just beyond the nearest support '
+  pdfPara(doc, 'Score: 80-100 strong buy, 60-79 buy, 40-59 hold, 20-39 sell, 0-19 strong sell. The stop-loss sits just beyond the nearest support '
     + '(resistance, for a sell) and the targets at the next resistance levels (supports, for a sell); where a stock has no level within reach, a multiple '
     + 'of its ATR is used. Risk : reward compares the distance to target 2 (target 1 for a hold) with the distance to the stop-loss.', { size: 8, color: PDF.fg3 });
   return pdfFinish(doc);

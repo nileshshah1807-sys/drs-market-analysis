@@ -243,6 +243,12 @@ def support_resistance(df, atr):
 # SCORER
 # ============================================================
 
+def rec_from_total(total: float) -> str:
+    """Score (0-100) -> signal. The one place the cut-offs live (scan, report, backtest, web)."""
+    return ('STRONG BUY' if total >= 80 else 'BUY' if total >= 60 else 'HOLD' if total >= 40
+            else 'SELL' if total >= 20 else 'STRONG SELL')
+
+
 class Scorer:
     WEIGHTS = {'rs': 12, 'macd': 12, 'ma': 15, 'boll': 8, 'stoch': 8, 'adx': 8, 'vol': 8, 'mom': 8, 'st': 11, 'vwap': 10}
     DEFAULT_WEIGHTS = dict(WEIGHTS)
@@ -262,8 +268,7 @@ class Scorer:
             'vwap': cls._vwap(data['vwap'])
         }
         total = sum(scores[k] * cls.WEIGHTS[k] / 100 for k in scores)
-        rec = 'STRONG BUY' if total >= 75 else 'BUY' if total >= 60 else 'HOLD' if total >= 45 else 'SELL' if total >= 30 else 'STRONG SELL'
-        return {'total': round(total, 1), 'breakdown': scores, 'rec': rec}
+        return {'total': round(total, 1), 'breakdown': scores, 'rec': rec_from_total(total)}
 
     @staticmethod
     def _rs(v):

@@ -62,11 +62,11 @@ the Backtest tab shows which weights are in use; Settings > Reset Defaults resto
 
 | Score | Signal |
 |-------|--------|
-| 75-100 | STRONG BUY |
-| 60-74 | BUY |
-| 45-59 | HOLD |
-| 30-44 | SELL |
-| 0-29 | STRONG SELL |
+| 80-100 | STRONG BUY |
+| 60-79 | BUY |
+| 40-59 | HOLD |
+| 20-39 | SELL |
+| 0-19 | STRONG SELL |
 
 **RS rating** (1-99, replaces RSI in the score): the stock's price performance over the last 3, 6, 9 and
 12 months - the last 3 months counting double - compared with the Nifty 50's, on a 1-99 scale in the style of
