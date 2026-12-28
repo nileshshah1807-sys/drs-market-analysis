@@ -42,6 +42,10 @@ def client():
 import subprocess  # noqa: E402
 sync = subprocess.run([sys.executable, str(WEB / 'sync_core.py'), '--check'], capture_output=True, text=True)
 check('scoring code is the same as the desktop app', sync.returncode == 0, sync.stdout.strip())
+wfile = WEB / 'api' / 'weights.json'
+check('scores with the desktop app\'s weights',
+      scoring.Scorer.WEIGHTS == (json.loads(wfile.read_text()) if wfile.exists() else scoring.Scorer.DEFAULT_WEIGHTS),
+      str(scoring.Scorer.WEIGHTS))
 
 # ---- 2. security ----
 c = client()

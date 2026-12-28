@@ -14,7 +14,9 @@ WEB = Path(__file__).resolve().parent
 DESKTOP = WEB.parent
 CORE = WEB / 'api' / '_core'
 SHARED = ['scoring.py', 'market_data.py', 'pattern_recognition.py', 'app_paths.py']
-DATA = {'symbols_master.json': WEB / 'public' / 'symbols.json'}      # the NSE + BSE company list
+DATA = {'symbols_master.json': WEB / 'public' / 'symbols.json',      # the NSE + BSE company list
+        'weights_config.json': WEB / 'api' / 'weights.json'}         # the app's scoring weights (own name: git ignores the original)
+DATA = {f: dest for f, dest in DATA.items() if (DESKTOP / f).exists()}   # no saved weights: the web keeps the defaults
 
 
 def main():

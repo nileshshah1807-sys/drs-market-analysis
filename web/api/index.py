@@ -47,6 +47,9 @@ from scoring import NIFTY_SYMBOL, Scorer, TargetCalc, relative_strength, safe_fl
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger('drs-web')
 
+scoring.WEIGHTS_FILE = HERE / 'weights.json'   # the desktop app's weights, copied by sync_core.py
+scoring.load_weights()
+
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 
