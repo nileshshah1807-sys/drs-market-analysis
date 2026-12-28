@@ -277,7 +277,9 @@ def _client_ip():
 def health():
     return jsonify({'ok': True, 'store': store.kind if store else None, 'secret': _secret() is not None,
                     'signup': bool(os.environ.get('INVITE_CODE')) or not ON_VERCEL,
-                    'time': datetime.now(IST).isoformat(timespec='seconds')})
+                    'time': datetime.now(IST).isoformat(timespec='seconds'),
+                    # the GitHub commit this copy runs (Render and Vercel set these themselves)
+                    'version': (os.environ.get('RENDER_GIT_COMMIT') or os.environ.get('VERCEL_GIT_COMMIT_SHA') or 'local')[:7]})
 
 
 @app.post('/api/signup')
